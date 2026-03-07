@@ -8,7 +8,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 $workspaceRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$frontendEnvPath = Join-Path $workspaceRoot "frontend/.env"
+$frontendEnvPath = Join-Path $workspaceRoot "views/.env"
 $backendEnvPath = Join-Path $workspaceRoot "studentAPI/.env"
 $pidPath = Join-Path $workspaceRoot ".ngrok-auto.pid"
 
