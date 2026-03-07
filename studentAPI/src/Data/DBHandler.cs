@@ -13,9 +13,11 @@ namespace StudentAPI.Data
 
         public bool IsValid()
         {
+            // print debug
+            Console.WriteLine($"DatabaseConfig: Host={Host}, User={User}, Password={(string.IsNullOrEmpty(Password) ? "null" : "****")}, Port={Port}, Database={Database}");
             return !string.IsNullOrWhiteSpace(Host)
                    && !string.IsNullOrWhiteSpace(User)
-                   && !string.IsNullOrWhiteSpace(Password)
+                   //&& !string.IsNullOrWhiteSpace(Password) tf who da hell check password is empty or not, just let it be and let mysql handle it
                    && !string.IsNullOrWhiteSpace(Port)
                    && !string.IsNullOrWhiteSpace(Database);
         }
