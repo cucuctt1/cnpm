@@ -17,6 +17,8 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, ".", "");
   const feNgrokHost = env.VITE_FE_NGROK_HOST || getHostFromUrl(env.VITE_FE_NGROK_URL);
   const hmrHost = env.VITE_HMR_HOST || feNgrokHost;
+  const enableTunnelHmr =
+    env.VITE_ENABLE_TUNNEL_HMR === "true" || env.VITE_ENABLE_TUNNEL_HMR === "1";
   const apiProxyTarget =
     env.VITE_API_PROXY_TARGET || env.VITE_BE_NGROK_URL || "http://127.0.0.1:5155";
   const allowedHosts = (env.VITE_ALLOWED_HOSTS || "localhost,127.0.0.1,.ngrok-free.app,.ngrok.io")
@@ -35,7 +37,7 @@ export default defineConfig(({ mode }) => {
       port: Number(env.VITE_DEV_PORT || 5173),
       strictPort: true,
       allowedHosts,
-      hmr: hmrHost
+      hmr: enableTunnelHmr && hmrHost
         ? {
             host: hmrHost,
             protocol: (env.VITE_HMR_PROTOCOL || "wss") as "ws" | "wss",

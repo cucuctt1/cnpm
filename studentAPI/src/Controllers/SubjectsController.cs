@@ -1,8 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using StudentAPI.Data;
 using StudentAPI.Models.DTOs.Subject;
+using StudentAPI.Services.Interfaces;
 
 namespace StudentAPI.Controllers;
 
@@ -11,29 +10,18 @@ namespace StudentAPI.Controllers;
 [Authorize]
 public class SubjectsController : ControllerBase
 {
-    private readonly AppDbContext _context;
+    private readonly ISubjectService _subjectService;
 
-    public SubjectsController(AppDbContext context)
+    public SubjectsController(ISubjectService subjectService)
     {
-        _context = context;
+        _subjectService = subjectService;
     }
 
     [HttpGet]
     [Authorize(Roles = "ADMIN,LECTURER,STUDENT")]
     public async Task<IActionResult> GetAll()
     {
-        var subjects = await _context.Subjects
-            .AsNoTracking()
-            .OrderBy(s => s.MaMonHoc)
-            .Select(s => new SubjectResponse
-            {
-                MaMonHoc = s.MaMonHoc,
-                Name = s.Name,
-                Credits = s.Credits,
-                Description = s.Description,
-                MaKhoa = s.MaKhoa
-            })
-            .ToListAsync();
+        IReadOnlyList<SubjectResponse> subjects = await _subjectService.GetAllAsync();
 
         return Ok(subjects);
     }

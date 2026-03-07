@@ -1,8 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using StudentAPI.Data;
-using StudentAPI.Models.Entities;
+using StudentAPI.Models.DTOs.Registration;
+using StudentAPI.Services.Interfaces;
 
 namespace StudentAPI.Controllers;
 
@@ -11,46 +10,42 @@ namespace StudentAPI.Controllers;
 [Authorize]
 public class RegistrationsController : ControllerBase
 {
-    private readonly AppDbContext _context;
+    private readonly IRegistrationService _registrationService;
 
-    public RegistrationsController(AppDbContext context)
+    public RegistrationsController(IRegistrationService registrationService)
     {
-        _context = context;
+        _registrationService = registrationService;
     }
 
     [HttpGet("student/{mssv}")]
     [Authorize(Roles = "ADMIN,LECTURER,STUDENT")]
     public async Task<IActionResult> GetByStudent(string mssv)
     {
-        var registrations = await _context.DangKys
-            .AsNoTracking()
-            .Where(r => r.MSSV == mssv)
-            .Select(r => new { r.MSSV, r.MLHP })
-            .ToListAsync();
+        IReadOnlyList<RegistrationResponse> registrations = await _registrationService.GetByStudentAsync(mssv);
 
         return Ok(registrations);
     }
 
     [HttpPost]
     [Authorize(Roles = "ADMIN,STUDENT")]
-    public async Task<IActionResult> Register([FromBody] DangKy request)
+    public async Task<IActionResult> Register([FromBody] CreateRegistrationRequest request)
     {
-        bool exists = await _context.DangKys.AnyAsync(d => d.MSSV == request.MSSV && d.MLHP == request.MLHP);
-        if (exists)
+        if (string.IsNullOrWhiteSpace(request.MSSV) || string.IsNullOrWhiteSpace(request.MLHP))
+        {
+            return BadRequest(new { message = "MSSV and MLHP are required." });
+        }
+
+        RegistrationCreateStatus status = await _registrationService.RegisterAsync(request);
+
+        if (status == RegistrationCreateStatus.AlreadyExists)
         {
             return Conflict(new { message = "Already registered." });
         }
 
-        bool hasStudent = await _context.Students.AnyAsync(s => s.MSSV == request.MSSV);
-        bool hasClass = await _context.LopHocPhans.AnyAsync(l => l.MLHP == request.MLHP);
-
-        if (!hasStudent || !hasClass)
+        if (status == RegistrationCreateStatus.InvalidReference)
         {
             return BadRequest(new { message = "Invalid student or class." });
         }
-
-        _context.DangKys.Add(new DangKy { MSSV = request.MSSV, MLHP = request.MLHP });
-        await _context.SaveChangesAsync();
 
         return Ok(new { message = "Registration created." });
     }
@@ -59,14 +54,11 @@ public class RegistrationsController : ControllerBase
     [Authorize(Roles = "ADMIN,STUDENT")]
     public async Task<IActionResult> Unregister([FromQuery] string mssv, [FromQuery] string mlhp)
     {
-        DangKy? row = await _context.DangKys.FirstOrDefaultAsync(d => d.MSSV == mssv && d.MLHP == mlhp);
-        if (row is null)
+        bool deleted = await _registrationService.UnregisterAsync(mssv, mlhp);
+        if (!deleted)
         {
             return NotFound(new { message = "Registration not found." });
         }
-
-        _context.DangKys.Remove(row);
-        await _context.SaveChangesAsync();
 
         return NoContent();
     }

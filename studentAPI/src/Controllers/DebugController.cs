@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using StudentAPI.Data;
+using StudentAPI.Services.Interfaces;
 
 namespace StudentAPI.Controllers;
 
@@ -10,55 +9,33 @@ namespace StudentAPI.Controllers;
 [AllowAnonymous]
 public class DebugController : ControllerBase
 {
-    private readonly AppDbContext _context;
-    private readonly IServiceProvider _services;
-    private readonly IWebHostEnvironment _environment;
+    private readonly IDebugSeedService _debugSeedService;
 
-    public DebugController(AppDbContext context, IServiceProvider services, IWebHostEnvironment environment)
+    public DebugController(IDebugSeedService debugSeedService)
     {
-        _context = context;
-        _services = services;
-        _environment = environment;
+        _debugSeedService = debugSeedService;
     }
 
     [HttpGet("status")]
     public async Task<IActionResult> Status()
     {
-        if (!_environment.IsDevelopment())
+        var status = await _debugSeedService.GetStatusAsync();
+        if (status is null)
         {
             return Forbid();
         }
 
-        var counts = new
-        {
-            khoa = await _context.Khoas.CountAsync(),
-            hocKy = await _context.HocKys.CountAsync(),
-            monHoc = await _context.Subjects.CountAsync(),
-            giangVien = await _context.Lecturers.CountAsync(),
-            sinhVien = await _context.Students.CountAsync(),
-            lopHocPhan = await _context.LopHocPhans.CountAsync(),
-            dangKy = await _context.DangKys.CountAsync(),
-            diemMon = await _context.DiemMons.CountAsync(),
-            users = await _context.Users.CountAsync()
-        };
-
-        return Ok(new
-        {
-            environment = _environment.EnvironmentName,
-            seeded = counts.khoa > 0 && counts.hocKy > 0 && counts.monHoc > 0 && counts.giangVien > 0 && counts.sinhVien > 0,
-            counts
-        });
+        return Ok(status);
     }
 
     [HttpGet("run")]
     public async Task<IActionResult> Run()
     {
-        if (!_environment.IsDevelopment())
+        bool executed = await _debugSeedService.RunSeedAsync();
+        if (!executed)
         {
             return Forbid();
         }
-
-        await SeedData.InitializeAsync(_services);
 
         return Ok(new
         {

@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using StudentAPI.Data;
+using StudentAPI.Models.DTOs.Report;
+using StudentAPI.Services.Interfaces;
 
 namespace StudentAPI.Controllers;
 
@@ -10,40 +10,18 @@ namespace StudentAPI.Controllers;
 [Authorize]
 public class ReportsController : ControllerBase
 {
-    private readonly AppDbContext _context;
+    private readonly IReportService _reportService;
 
-    public ReportsController(AppDbContext context)
+    public ReportsController(IReportService reportService)
     {
-        _context = context;
+        _reportService = reportService;
     }
 
     [HttpGet("students/{mssv}/transcript")]
     [Authorize(Roles = "ADMIN,LECTURER,STUDENT")]
     public async Task<IActionResult> StudentTranscript(string mssv)
     {
-        var transcript = await _context.DiemMons
-            .AsNoTracking()
-            .Where(g => g.MSSV == mssv)
-            .Join(_context.LopHocPhans.AsNoTracking(),
-                g => g.MLHP,
-                l => l.MLHP,
-                (g, l) => new { g, l })
-            .Join(_context.Subjects.AsNoTracking(),
-                gl => gl.l.MaMonHoc,
-                s => s.MaMonHoc,
-                (gl, s) => new
-                {
-                    gl.g.MSSV,
-                    gl.g.MLHP,
-                    SubjectCode = s.MaMonHoc,
-                    SubjectName = s.Name,
-                    Credits = s.Credits,
-                    gl.g.DiemGK,
-                    gl.g.DiemQT,
-                    gl.g.DiemTK,
-                    gl.g.KetQua
-                })
-            .ToListAsync();
+        IReadOnlyList<TranscriptItemResponse> transcript = await _reportService.GetStudentTranscriptAsync(mssv);
 
         return Ok(transcript);
     }

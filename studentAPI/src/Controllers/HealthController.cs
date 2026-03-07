@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using dotenv.net;
-using StudentAPI.Data;
+using StudentAPI.Services.Interfaces;
 
 namespace StudentAPI.Controllers;
 
@@ -10,12 +9,12 @@ namespace StudentAPI.Controllers;
 public class HealthController : ControllerBase
 {
 
-    private readonly AppDbContext _context;
+    private readonly IHealthService _healthService;
     private readonly ILogger<HealthController> _logger;
 
-    public HealthController(AppDbContext context, ILogger<HealthController> logger)
+    public HealthController(IHealthService healthService, ILogger<HealthController> logger)
     {
-        _context = context;
+        _healthService = healthService;
         _logger = logger;
     }
 
@@ -26,7 +25,7 @@ public class HealthController : ControllerBase
         DotEnv.Load();
         try
         {
-            var canConnect = await _context.Database.CanConnectAsync();
+            bool canConnect = await _healthService.CanConnectDatabaseAsync();
 
             if (canConnect)
             {
